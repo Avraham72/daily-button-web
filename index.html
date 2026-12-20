@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="לימוד יומי">
+<link rel="icon" href="./favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>לימוד יומי</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:Ashurit; src:url(fonts/4xp-ashurit-mark2-special-hey-malchut.ttf); }
+  :root { --bg:#0b0b0d; --card:#151518; --ink:#f4f1ea; --muted:#8e8a82; --gold:#c9a24a; --line:#2a2a2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:Heebo, Arial, sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:420px; min-height:100vh; padding:14px 16px 16px; display:flex; flex-direction:column; gap:8px; }
+  .hero { text-align:center; position:relative; }
+  /* content refresh: the ⟳ button, the progress line and the result */
+  .refresh { position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; border:1px solid #3a3226; background:none; color:var(--gold); font-size:16px; line-height:1; cursor:pointer; padding:0; }
+  .refresh.spin { animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .rstatus { background:var(--card); border:1px solid #3a3226; border-radius:12px; padding:8px 12px; font-size:12px; color:var(--ink); line-height:1.7; }
+  .rstatus b { color:var(--gold); }
+  .rstatus .bad { color:#d9826a; }
+  .rstatus button { font-family:inherit; margin-top:4px; background:var(--gold); color:#0b0b0d; border:0; border-radius:999px; padding:3px 14px; font-size:12px; font-weight:600; cursor:pointer; }
+  .rstatus.hidden { display:none; }
+  .date { color:var(--gold); font-size:12px; letter-spacing:.5px; }
+  .title { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:0; }
+  .orn { flex:1; max-width:70px; height:1px; background:linear-gradient(to left, transparent, var(--gold)); position:relative; }
+  .title .orn:first-child { background:linear-gradient(to right, transparent, var(--gold)); }
+  .orn::after { content:""; position:absolute; top:-3px; width:7px; height:7px; background:var(--gold); transform:rotate(45deg); }
+  .title .orn:first-child::after { left:0; } .title .orn:last-child::after { right:0; }
+  h1 { margin:0; font-family:Ashurit, serif; font-size:32px; font-weight:400; color:#fff; line-height:1.15; }
+  a.section { display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:9px 14px; }
+  a.section:active { transform:scale(.98); }
+  .text { flex:1; order:1; }
+  .faces { order:2; }
+  .chev { order:3; }
+  .text b { display:block; font-size:16px; font-weight:700; }
+  .text span { font-size:12px; color:var(--muted); }
+  .chev { color:var(--gold); font-size:22px; }
+  .soon .text, .soon .chev { opacity:.55; }
+  .soon .text span { color:var(--gold); }
+  .quote { text-align:center; padding:0 4px; }
+  .qtext { font-family:Ashurit, serif; font-size:17px; color:#fff; line-height:1.5; min-height:3em; transition:opacity .25s; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
+  .qtext.open { -webkit-line-clamp:unset; }
+  .qtext.insp { font-family:'Frank Ruhl Libre', Heebo, serif; font-size:15px; }
+  .qfoot { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:2px; font-size:11px; color:var(--gold); }
+  .qfoot button { font-family:inherit; background:none; border:1px solid #3a3226; color:var(--ink); border-radius:999px; padding:2px 11px; font-size:11px; cursor:pointer; }
+  .qfoot button:disabled { opacity:.35; cursor:default; }
+  .hilula { display:flex; align-items:center; gap:10px; background:linear-gradient(160deg, #2a2110, #16120a); border:1px solid rgba(201,162,74,.6); border-radius:14px; padding:7px 12px; box-shadow:0 0 14px rgba(201,162,74,.12); }
+  .htext { flex:1; min-width:0; text-decoration:none; color:inherit; }
+  .htext small { display:block; color:var(--gold); font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .htext .hline { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
+  .htext .hline b { font-family:'Frank Ruhl Libre', serif; font-size:15px; font-weight:700; color:#fff; }
+  .htext .hline span { font-size:12px; color:var(--muted); }
+  .allbtn { flex:none; font-family:inherit; background:var(--gold); color:#0b0b0d; border:0; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+  .allbtn.open { background:none; color:var(--gold); border:1px solid #3a3226; }
+  /* the day's tzaddikim: a continuation of the gold hilula card, a gold diamond by each name - unlike the section cards */
+  .hall { display:flex; flex-direction:column; margin-top:-9px; background:linear-gradient(180deg, #16120a, #120f09); border:1px solid rgba(201,162,74,.6); border-top:0; box-shadow:0 8px 14px rgba(201,162,74,.08); border-radius:0 0 14px 14px; padding:2px 12px 4px; }
+  .hall a { display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; padding:8px 2px; border-top:1px solid rgba(201,162,74,.18); }
+  .hall a:first-child { border-top:1px dashed rgba(201,162,74,.45); }
+  .hall a::before { content:""; flex:none; width:6px; height:6px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(201,162,74,.7); }
+  .hall a div { flex:1; min-width:0; }
+  .hall b { display:block; font-family:'Frank Ruhl Libre', serif; font-size:15px; font-weight:700; color:#fff; }
+  .hall span { display:block; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hall i { font-style:normal; color:var(--gold); font-size:16px; }
+  .hilula.listing { border-radius:14px 14px 0 0; border-bottom-color:transparent; }
+  .hall.hidden, .allbtn.hidden { display:none; }
+  /* the list is open: the row keeps only its title, every tzaddik appears once - in the list */
+  .hilula.listing .hline { display:none; }
+  .hilula.listing .htext { pointer-events:none; }
+  .calendar { flex:none; color:var(--gold); font-size:12px; text-decoration:none; border:1px solid #3a3226; border-radius:999px; padding:3px 10px; }
+  .faces { display:flex; flex:none; }
+  .face { width:48px; height:48px; border-radius:50%; background-size:cover; background-position:50% 15%; background-repeat:no-repeat; border:2px solid var(--gold); background-color:#222; }
+  .face + .face { margin-right:-14px; }
+  .face { position:relative; }
+  .face:nth-child(1) { z-index:4; } .face:nth-child(2) { z-index:3; } .face:nth-child(3) { z-index:2; } .face:nth-child(4) { z-index:1; }
+  .soon .faces { opacity:1; }
+  .quad { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:1.5px; background-color:var(--gold); overflow:hidden; }
+  .quad > div { background-repeat:no-repeat; background-color:#222; }
+  .credits { margin-top:6px; font-size:9px; color:#55524c; line-height:1.5; text-align:center; }
+  .alefbet { display:flex; align-items:center; justify-content:center; font-family:Ashurit, serif; font-size:20px; color:#fff; background:#1f1e1c; gap:3px; }
+  .shem { display:flex; align-items:center; justify-content:center; font-family:Ashurit, serif; font-size:17px; color:#fff; background:#1f1e1c; letter-spacing:-.5px; direction:rtl; }
+  .alefbet .dash { width:7px; height:2px; background:#fff; border-radius:1px; }
+  .text span i { font-style:normal; }
+  .madeby { margin-top:auto; padding-top:6px; font-family:Heebo, Arial, sans-serif; font-size:11px; color:#5f5b54; text-align:center; letter-spacing:.3px; }
+  .madeby a { color:var(--gold); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="hero">
+    <button class="refresh" id="refresh" onclick="refreshContent()" aria-label="רענון תוכן">⟳</button>
+    <div class="date" id="date"></div>
+    <div class="title"><span class="orn"></span><h1>לימוד יומי</h1><span class="orn"></span></div>
+  </header>
+  <div class="rstatus hidden" id="rstatus"></div>
+
+  <div class="quote">
+    <div class="qtext" id="qtext" onclick="this.classList.toggle('open')"></div>
+    <div class="qfoot"><button id="qprev" onclick="prevQuote()" disabled>‹ הקודם</button><span id="qsrc"></span><button id="qnext" onclick="nextQuote()">הבא ›</button></div>
+  </div>
+
+  <div class="hilula">
+    <a class="htext" id="hilula" target="_blank" rel="noopener"><small id="hlabel">הילולת היום</small><span class="hline"><b id="hname"></b> <span id="haka"></span></span></a>
+    <button class="allbtn hidden" id="allbtn" onclick="toggleAll()"></button>
+    <a class="calendar" id="calendar" target="_blank" rel="noopener">ללוח ›</a>
+  </div>
+  <div class="hall hidden" id="hall"></div>
+
+  <a class="section" href="quiz.html">
+    <div class="faces"><div class="face alefbet">א<span class="dash"></span>ת</div></div>
+    <div class="text"><b>שינון פסוקים</b><span><i data-count="verses">…</i> פסוקים · אות פתיחה ואות סיום</span></div>
+    <div class="chev">‹</div>
+  </a>
+  <a class="section" href="michael.html">
+      <div class="faces"><div class="face" data-face="michael"></div></div>
+    <div class="text"><b>לימוד יומי ממיכאל</b><span><i data-count="michael">…</i> לימודים · בסדר אקראי</span></div>
+    <div class="chev">‹</div>
+  </a>
+  <a class="section" href="inspiration.html">
+      <div class="faces"><div class="face quad"><div data-face="rav"></div><div data-face="karen"></div><div data-face="brandwein"></div><div data-face="ashlag"></div></div></div>
+    <div class="text"><b>השראה יומית</b><span><i data-count="inspiration">…</i> השראות · בסדר אקראי</span></div>
+    <div class="chev">‹</div>
+  </a>
+  <a class="section" href="zohar.html">
+      <div class="faces"><div class="face" data-face="rashbi"></div></div>
+    <div class="text"><b>לימוד מהזוהר</b><span><i data-count="zohar">…</i> קטעים · בסדר אקראי</span></div>
+    <div class="chev">‹</div>
+  </a>
+  <a class="section" href="meditation.html">
+    <div class="faces"><div class="face shem">יהוה</div></div>
+    <div class="text"><b>מדיטציה</b><span><i id="medCount">1</i> מדיטציות · צירופים, כוונות ותפילות</span></div>
+    <div class="chev">‹</div>
+  </a>
+  <div class="madeby" dir="ltr">Created by Avraham Fadida · <a href="https://unleash72.com" target="_blank" rel="noopener">UNLEASH72</a></div>
+</div>
+<script>
+// The Hebrew day starts at sunset: after sunset (Jerusalem by default) the date shown is tomorrow's.
+// NOAA's approximate solar formulas - accurate to a minute or two.
+function sunset(d, lat = 31.78, lng = 35.22) {
+  const rad = Math.PI / 180, y = d.getFullYear();
+  const day0 = Date.UTC(y, d.getMonth(), d.getDate()), n = (day0 - Date.UTC(y, 0, 1)) / 864e5;
+  const g = 2 * Math.PI / 365 * n;
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl)) / rad;
+  return new Date(day0 + (720 - 4 * (lng - ha) - eq) * 60000);
+}
+const NOW = new Date();
+const HEB_DAY = NOW > sunset(NOW) ? new Date(NOW.getTime() + 864e5) : NOW;
+document.getElementById('date').textContent = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { weekday:'long', day:'numeric', month:'long' }).format(HEB_DAY);
+</script>
+<script>
+// Content refresh (the app does the work - src/content.ts - and calls back onContentProgress / onContentRefreshed).
+const LABELS = { michael: 'לימודים ממיכאל', zohar: 'לימוד מהזוהר', inspiration: 'השראה יומית', verses: 'שינון פסוקים', hilulot: 'לוח ההילולות', meditations: 'מדיטציות' };
+function rstatus(html) { const el = document.getElementById('rstatus'); el.innerHTML = html; el.classList.toggle('hidden', !html); }
+function refreshContent() {
+  if (!window.ReactNativeWebView) { rstatus('הרענון עובד באפליקציה בטלפון. <button onclick="rstatus(``)">סגור</button>'); return; }
+  document.getElementById('refresh').classList.add('spin');
+  rstatus('מרענן…');
+  window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'refresh' }));
+}
+window.onContentProgress = t => rstatus('מרענן: <b>' + t + '</b>…');
+window.onContentRefreshed = result => {
+  document.getElementById('refresh').classList.remove('spin');
+  const lines = Object.keys(LABELS).filter(k => result[k]).map(k => result[k].count != null
+    ? '✓ ' + LABELS[k] + ': <b>' + result[k].count + '</b>'
+    : '<span class="bad">✗ ' + LABELS[k] + ': לא עודכן, נשאר הקודם</span>');
+  rstatus(lines.join('<br>') + '<br><button onclick="location.reload()">אישור</button>');
+};
+if (window.CONTENT_UPDATED) document.getElementById('refresh').title = 'עודכן: ' + new Date(window.CONTENT_UPDATED).toLocaleString('he-IL');
+fetch('data/meditations.json').then(r => r.json()).then(m => { document.getElementById('medCount').textContent = 1 + (m || []).length; }).catch(() => {});
+</script>
+<script>document.querySelector(".madeby").insertAdjacentHTML("beforebegin", `<div class="credits">צילומים: Wikimedia Commons · הרב ברג: Kabbalahru (CC BY-SA 3.0) · קרן ברג: Kitiboom (CC BY-SA 4.0) · הרב ברנדוויין והרב אשלג: נחלת הכלל</div>`);</script>
+<script>
+// The changing verse: from verse memorization or the daily inspiration (short ones), new on every visit, "הבא" for another.
+// "הקודם" goes back through the ones shown on this visit, and "הבא" after it returns along the same way.
+let QUOTES = [], seen = [], at = -1;   // seen: indexes into QUOTES in the order shown; at: the one on screen
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function nextQuote() {
+  if (!QUOTES.length) return;
+  if (at === seen.length - 1) seen.push(Math.floor(Math.random() * QUOTES.length));
+  showQuote(++at);
+}
+function prevQuote() { if (at > 0) showQuote(--at); }
+function showQuote(i) {
+  const q = QUOTES[seen[i]], t = document.getElementById('qtext');
+  document.getElementById('qprev').disabled = i === 0;
+  t.style.opacity = 0;
+  setTimeout(() => {
+    t.textContent = '"' + q.text + '"';
+    t.className = 'qtext' + (q.kind === 'insp' ? ' insp' : '');
+    t.dir = q.kind === 'insp' ? 'auto' : 'rtl';
+    document.getElementById('qsrc').textContent = q.src;
+    t.style.opacity = 1;
+  }, 200);
+}
+Promise.all([fetch('data/verses.json').then(r => r.json()), fetch('data/inspiration.json').then(r => r.json())]).then(([v, ins]) => {
+  QUOTES = v.map(x => ({ kind: 'verse', text: x.text, src: x.src || 'שינון פסוקים' }))
+    .concat(ins.filter(x => x.text.length <= 200).map(x => ({ kind: 'insp', text: x.text, src: 'השראה יומית' })));
+  nextQuote();
+});
+
+// Today's tzaddik, from the hilulot calendar, by today's Hebrew date (from sunset - HEB_DAY).
+const MONTHS = { 'תשרי':7, 'חשון':8, 'חשוון':8, 'כסלו':9, 'טבת':10, 'שבט':11, 'אדר א':12, 'אדר ב':13, 'אדר':[12, 13], 'ניסן':1, 'אייר':2, 'סיון':3, 'סיוון':3, 'תמוז':4, 'אב':5, 'אלול':6 };
+const ORDER = [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6];
+function toggleAll() {
+  const open = document.getElementById('hall').classList.toggle('hidden') === false;
+  const btn = document.getElementById('allbtn');
+  btn.classList.toggle('open', open);
+  document.querySelector('.hilula').classList.toggle('listing', open);
+  btn.textContent = open ? 'סגור' : btn.dataset.label;
+}
+fetch('data/hilulot.json').then(r => r.json()).then(H => {
+  const parts = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long' }).formatToParts(HEB_DAY);
+  const day = +parts.find(p => p.type === 'day').value;
+  const mname = parts.find(p => p.type === 'month').value.replace(/[׳'"״]/g, '').trim();
+  const months = [].concat(MONTHS[mname] || []);
+  const today = H.filter(h => months.includes(h.month) && h.day === day);
+  const link = document.getElementById('hilula');
+  if (today.length) {
+    const h = today[Math.floor(Math.random() * today.length)];
+    document.getElementById('hlabel').textContent = 'הילולת היום · ' + h.date;
+    // more than one tzaddik today: a button that opens all of them, to choose whose page to read
+    if (today.length > 1) {
+      const esc = t => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+      const btn = document.getElementById('allbtn');
+      btn.textContent = btn.dataset.label = 'כל ה-' + today.length;
+      btn.classList.remove('hidden');
+      document.getElementById('hall').innerHTML = today.map(t =>
+        `<a href="${esc(t.url)}" target="_blank" rel="noopener"><div><b>${esc(t.name)}</b><span>${esc(t.aka)}</span></div><i>‹</i></a>`).join('');
+    }
+    document.getElementById('hname').textContent = h.name;
+    document.getElementById('haka').textContent = h.aka;
+    link.href = h.url;
+  } else {
+    // nothing today: the next one in the calendar year
+    const key = h => ORDER.indexOf(h.month) * 100 + h.day, now = ORDER.indexOf(months[0]) * 100 + day;
+    const next = H.filter(h => key(h) > now).sort((a, b) => key(a) - key(b))[0] || H.slice().sort((a, b) => key(a) - key(b))[0];
+    document.getElementById('hlabel').textContent = 'אין הילולה היום · הבאה: ' + next.date;
+    document.getElementById('hname').textContent = next.name;
+    document.getElementById('haka').textContent = next.aka;
+    link.href = next.url;
+  }
+  document.getElementById('calendar').href = 'https://unleash72.com/he/hilulot/' + (months[0] ? '#m' + months[0] : '');
+});
+</script>
+<script src="faces.js"></script>
+<script>drawAllFaces();
+document.querySelectorAll('[data-count]').forEach(el => fetch('data/' + el.dataset.count + '.json').then(r => r.json()).then(d => { el.textContent = d.length; }));
+</script>
+<div id="web-root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

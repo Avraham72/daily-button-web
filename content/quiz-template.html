@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שינון פסוקים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:Ashurit; src:url(fonts/4xp-ashurit-mark2-special-hey-malchut.ttf); }
+  :root { --bg:#0b0b0d; --card:#151518; --ink:#f4f1ea; --muted:#8e8a82; --gold:#c9a24a; --gold-soft:#1f1e1c; --line:#2a2a2e; --ok:#2f6b3f; --no:#8f3a2f; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:Heebo, Arial, sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:420px; min-height:100vh; padding:22px 18px 30px; display:flex; flex-direction:column; gap:16px; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  .scorebar { display:flex; justify-content:space-between; align-items:center; margin-top:-6px; }
+  .reset { flex:none; background:none; color:var(--muted); font-size:13px; padding:4px 0; text-decoration:underline; }
+  h1 { margin:0; font-size:22px; font-weight:800; }
+  .score { font-size:14px; color:var(--muted); }
+  .score b { color:var(--ok); } .score i { color:var(--no); font-style:normal; font-weight:600; }
+  .card { background:var(--card); border-radius:22px; padding:26px 20px; border:1px solid var(--line); box-shadow:0 10px 40px rgba(0,0,0,.5); display:flex; flex-direction:column; align-items:center; gap:18px; min-height:430px; justify-content:center; text-align:center; }
+  .hint { color:var(--muted); font-size:16px; line-height:1.6; }
+  .letters { display:flex; align-items:center; gap:14px; }
+  .letter { width:96px; height:110px; border-radius:18px; background:var(--gold-soft); border:1px solid #3a3226; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .letter span { font-family:Ashurit, 'Frank Ruhl Libre', serif; font-size:64px; font-weight:700; line-height:1; color:var(--ink); }
+  .letter small { font-size:12px; color:var(--muted); margin-top:6px; }
+  .arrow { color:var(--gold); font-size:26px; }
+  .count { font-size:13px; color:var(--muted); }
+  .timer { position:relative; width:118px; height:118px; }
+  .timer svg { transform:rotate(-90deg); }
+  .timer .num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:38px; font-weight:800; }
+  .timer.done .num { color:var(--gold); font-size:22px; }
+  .verse { color:#fff; font-family:Ashurit, 'Frank Ruhl Libre', serif; font-size:30px; line-height:1.75; }
+  .verse.none { color:var(--gold); font-family:inherit; font-size:40px; font-weight:700; text-align:center; }
+  .src { color:var(--gold); font-weight:600; font-size:15px; }
+  .row { display:flex; gap:10px; width:100%; }
+  button { font-family:inherit; border:0; border-radius:14px; padding:15px 18px; font-size:17px; font-weight:600; cursor:pointer; flex:1; }
+  .primary { background:var(--gold); color:#0b0b0d; }
+  .gold { background:var(--gold); color:#0b0b0d; }
+  .ghost { background:transparent; color:var(--ink); border:1.5px solid var(--line); }
+  .ok { background:var(--ok); color:#fff; } .no { background:var(--no); color:#fff; }
+  .more { font-size:14px; color:var(--muted); background:none; padding:4px; flex:none; text-decoration:underline; }
+  .others { width:100%; text-align:right; display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--line); padding-top:14px; }
+  .others p { margin:0; color:#fff; font-family:Ashurit, 'Frank Ruhl Libre', serif; font-size:22px; line-height:1.6; }
+  .nikud { font-size:13px; padding:6px 10px; flex:none; border-radius:10px; }
+  .back { color:var(--gold); text-decoration:none; margin-left:10px; font-size:26px; }
+  .total { color:#5f5b54; font-size:12px; text-align:center; margin-top:4px; }
+  .finder { display:flex; gap:8px; align-items:center; }
+  .finder input { flex:1; min-width:0; font-family:inherit; font-size:16px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; outline:none; text-align:center; }
+  .finder input:focus { border-color:var(--gold); }
+  .finder input::-webkit-search-cancel-button { display:none; }
+  .step { flex:none; width:44px; height:50px; padding:0; border-radius:14px; background:var(--card); border:1px solid var(--line); color:var(--gold); font-size:22px; line-height:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+  .step.big { width:50px; background:#1f1e1c; border-color:#3a3226; font-size:20px; letter-spacing:-2px; }
+  .step small { font-size:9px; color:var(--muted); letter-spacing:0; font-weight:400; }
+  .browse-list { width:100%; display:flex; flex-direction:column; gap:14px; text-align:center; }
+  .browse-list p { margin:0; font-family:Ashurit, 'Frank Ruhl Libre', serif; font-size:24px; line-height:1.7; color:#fff; }
+  .browse-list p + p { border-top:1px solid var(--line); padding-top:14px; }
+  .browse-list .src { display:block; font-family:Heebo, sans-serif; font-size:13px; margin-top:2px; }
+  .hidden { display:none !important; }
+  .madeby { margin-top:auto; padding-top:22px; font-family:Heebo, Arial, sans-serif; font-size:11px; color:#5f5b54; text-align:center; letter-spacing:.3px; }
+  .madeby a { color:var(--gold); text-decoration:none; font-weight:600; }
+</style>
+<script>if (window.CONTENT_DIR) document.write('<script src="' + window.CONTENT_DIR + 'data/verses.js"><' + '/script>');</script>
+</head>
+<body>
+<div class="phone">
+  <header><h1><a href="index.html" class="back">›</a>שינון פסוקים</h1><button class="ghost nikud" id="nikudBtn" onclick="toggleNikud()"></button></header>
+  <div class="scorebar"><div class="score" id="score"></div><button class="reset" onclick="resetScore()">איפוס</button></div>
+
+  <div class="finder">
+    <button class="step big" onclick="stepPair(-1, true)" title="אות הפתיחה הקודמת">−−<small>אות 1</small></button>
+    <button class="step" onclick="stepPair(-1)" title="אות הסיום הקודמת">−<small>אות 2</small></button>
+    <input id="find" type="search" placeholder="חיפוש: א ל" autocomplete="off">
+    <button class="step" onclick="stepPair(1)" title="אות הסיום הבאה">+<small>אות 2</small></button>
+    <button class="step big" onclick="stepPair(1, true)" title="אות הפתיחה הבאה">++<small>אות 1</small></button>
+  </div>
+
+  <div class="card hidden" id="browse">
+    <div class="letters" style="transform:scale(.7);margin:-16px 0 -22px">
+      <div class="letter"><span id="bFirst"></span><small>פותח ב־</small></div>
+      <div class="arrow">←</div>
+      <div class="letter"><span id="bLast"></span><small>מסתיים ב־</small></div>
+    </div>
+    <div class="count" id="bCount"></div>
+    <div class="browse-list" id="bList"></div>
+    <button class="ghost" style="flex:none;width:100%" onclick="closeBrowse()">חזרה לבחינה</button>
+  </div>
+
+  <div class="card" id="start">
+    <div class="hint">אקבל אות פתיחה ואות סיום,<br>ויהיו לי 10 שניות להגיד את הפסוק,<br>או לדעת שאין פסוק כזה.</div>
+    <button class="primary" style="flex:none;width:100%" onclick="draw()">שלוף פסוק</button>
+  </div>
+
+  <div class="card hidden" id="quiz">
+    <div class="letters">
+      <div class="letter"><span id="first"></span><small>פותח ב־</small></div>
+      <div class="arrow">←</div>
+      <div class="letter"><span id="last"></span><small>מסתיים ב־</small></div>
+    </div>
+    <div class="timer" id="timer">
+      <svg width="118" height="118"><circle cx="59" cy="59" r="52" fill="none" stroke="#2a2a2e" stroke-width="8"/>
+        <circle id="ring" cx="59" cy="59" r="52" fill="none" stroke="#c9a24a" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+      <div class="num" id="num">10</div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="pause" onclick="togglePause()">השהה</button>
+      <button class="gold" onclick="reveal()">גלה את הפסוק</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="answer">
+    <div class="letters" style="transform:scale(.6);margin:-24px 0 -30px">
+      <div class="letter"><span id="first2"></span></div><div class="arrow">←</div><div class="letter"><span id="last2"></span></div>
+    </div>
+    <div class="verse" id="verse"></div>
+    <div class="src" id="src"></div>
+    <button class="more hidden" id="moreBtn" onclick="showOthers()"></button>
+    <div class="others hidden" id="others"></div>
+    <div class="row"><button class="ok" onclick="mark(true)">ידעתי ✓</button><button class="no" onclick="mark(false)">לא ידעתי</button></div>
+  </div>
+  <div class="total" id="total"></div>
+  <div class="madeby" dir="ltr">Created by Avraham Fadida · <a href="https://unleash72.com" target="_blank" rel="noopener">UNLEASH72</a></div>
+</div>
+
+<script>
+// the refreshed verses (app content folder, loaded in <head>) or the ones built into the page
+const VERSES = (window.DATA && window.DATA.verses) || /*VERSES*/[];
+const SECONDS = 10, CIRC = 326.7;
+let cur = null, left = SECONDS, tick = null, paused = false;
+let score = JSON.parse(localStorage.getItem('verseScore') || '{"ok":0,"no":0}');
+const $ = id => document.getElementById(id);
+const show = id => ['start','quiz','answer','browse'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+const sameLetters = v => VERSES.filter(x => x.first === v.first && x.last === v.last && x !== v);
+
+let nikud = localStorage.getItem('verseNikud') !== '0';
+const shown = t => nikud ? t : t.replace(/[֑-ׇ]/g, '');
+function renderNikud() { $('nikudBtn').textContent = nikud ? 'בלי ניקוד' : 'עם ניקוד'; }
+function toggleNikud() {
+  nikud = !nikud; localStorage.setItem('verseNikud', nikud ? '1' : '0'); renderNikud();
+  if (bPair) renderBrowse();
+  if (cur && cur.text && !$('answer').classList.contains('hidden')) { $('verse').textContent = shown(cur.text); if (!$('others').classList.contains('hidden')) showOthers(); }
+}
+renderNikud();
+function resetScore() {
+  if (!confirm('לאפס את ספירת ידעתי / לא ידעתי?')) return;
+  score = { ok:0, no:0 }; localStorage.setItem('verseScore', JSON.stringify(score)); renderScore();
+}
+function renderScore() { $('score').innerHTML = `<b>${score.ok}</b> ידעתי · <i>${score.no}</i> לא`; }
+$('total').textContent = `${VERSES.length} פסוקים במאגר`;
+renderScore();
+
+// Browsing by letters: type the first and last letter ("א ל", "אל", "א-ל"), and + / − step to the next / previous pair, also one with no verse.
+const ABC = 'אבגדהוזחטיכלמנסעפצקרשת';
+const FINALS = { 'ך':'כ', 'ם':'מ', 'ן':'נ', 'ף':'פ', 'ץ':'צ' };
+const PAIRS = [...ABC].flatMap(f => [...ABC].map(l => f + l));   // all 22×22, in ABC order (א-א, א-ב ...)
+let bPair = null;   // [first, last] on screen, also when it has no verses
+
+function renderBrowse() {
+  const [f, l] = bPair, list = VERSES.filter(v => v.first === f && v.last === l);
+  $('bFirst').textContent = f; $('bLast').textContent = l || '?';
+  $('bCount').textContent = !l ? 'הקלד גם את אות הסיום' : list.length ? (list.length === 1 ? 'פסוק אחד' : list.length + ' פסוקים') : 'אין פסוק עם האותיות האלה';
+  $('bList').innerHTML = list.map(v => `<p>${shown(v.text)}<span class="src">${v.src}</span></p>`).join('');
+  show('browse');
+}
+function openPair(f, l) { clearInterval(tick); bPair = [f, l]; $('find').value = l ? f + ' ' + l : f; renderBrowse(); }
+$('find').addEventListener('input', () => {
+  const L = $('find').value.replace(/[^א-ת]/g, '').split('').map(c => FINALS[c] || c);
+  if (!L.length) return closeBrowse();
+  bPair = [L[0], L[1] || '']; renderBrowse();
+});
+function nextPair(f, l, dir, big) {
+  // + / −: the last letter moves (א-א → א-ב), going on to the next first letter; ++ / −−: the first letter moves (א-א → ב-א), the last stays
+  const i = big ? ABC.indexOf(f) + dir : PAIRS.indexOf(f + l) + dir;
+  if (big) return i >= 0 && i < ABC.length ? [ABC[i], l] : null;
+  return i >= 0 && i < PAIRS.length ? [PAIRS[i][0], PAIRS[i][1]] : null;
+}
+function inQuiz() { return cur && (!$('quiz').classList.contains('hidden') || !$('answer').classList.contains('hidden')); }
+function stepPair(dir, big = false) {
+  if (inQuiz()) {
+    const q = nextPair(cur.first, cur.last, dir, big);
+    if (q) startQuiz(quizOf(q[0] + q[1]));
+    return;
+  }
+  if (bPair && bPair[1]) { const q = nextPair(bPair[0], bPair[1], dir, big); if (q) openPair(q[0], q[1]); return; }
+  {                       // nothing chosen yet: + starts at the first pair, − at the last
+    const p = bPair ? PAIRS.filter(x => x[0] === bPair[0]) : PAIRS;
+    const q = p.length ? (dir > 0 ? p[0] : p[p.length - 1]) : PAIRS[0];
+    return openPair(q[0], q[1]);
+  }
+}
+function closeBrowse() { bPair = null; $('find').value = ''; show('start'); }
+
+// Draw a letter pair first, then a verse from it: every pair of the 22×22 gets an equal chance, however many verses it has.
+// A pair with no verse is drawn too, so that knowing "there is no such verse" is learned as well.
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// a verse of this pair, or the pair alone (text null) when it has none
+function quizOf(p) {
+  const list = VERSES.filter(v => v.first === p[0] && v.last === p[1]);
+  return list.length ? pick(list) : { first: p[0], last: p[1], text: null, src: '' };
+}
+function draw() { startQuiz(quizOf(pick(PAIRS))); }
+function startQuiz(v) {
+  if (bPair) { bPair = null; $('find').value = ''; }
+  cur = v;
+  $('first').textContent = $('first2').textContent = cur.first;
+  $('last').textContent = $('last2').textContent = cur.last;
+  left = SECONDS; paused = false; $('pause').textContent = 'השהה';
+  $('timer').classList.remove('done'); drawRing();
+  show('quiz');
+  clearInterval(tick); tick = setInterval(step, 1000);
+}
+function step() {
+  if (paused) return;
+  left--; drawRing();
+  if (left <= 0) { clearInterval(tick); $('timer').classList.add('done'); $('num').textContent = 'עכשיו!'; }
+}
+function drawRing() {
+  $('num').textContent = left;
+  $('ring').setAttribute('stroke-dashoffset', CIRC * (1 - left / SECONDS));
+}
+function togglePause() {
+  if (left <= 0) return;
+  paused = !paused; $('pause').textContent = paused ? 'המשך' : 'השהה';
+}
+function reveal() {
+  clearInterval(tick);
+  $('verse').textContent = cur.text ? shown(cur.text) : 'אין';
+  $('verse').classList.toggle('none', !cur.text);
+  $('src').textContent = cur.src;
+  const others = cur.text ? sameLetters(cur) : [];
+  $('others').classList.add('hidden'); $('others').innerHTML = '';
+  $('moreBtn').classList.toggle('hidden', !others.length);
+  $('moreBtn').textContent = others.length === 1 ? 'עוד פסוק אחד עם אותן אותיות' : `עוד ${others.length} פסוקים עם אותן אותיות`;
+  show('answer');
+}
+function showOthers() {
+  $('others').innerHTML = sameLetters(cur).map(v => `<p>${shown(v.text)} <span class="src">${v.src ? '(' + v.src + ')' : ''}</span></p>`).join('');
+  $('others').classList.remove('hidden'); $('moreBtn').classList.add('hidden');
+}
+function mark(ok) {
+  score[ok ? 'ok' : 'no']++; localStorage.setItem('verseScore', JSON.stringify(score)); renderScore();
+  draw();
+}
+</script>
+</body>
+</html>

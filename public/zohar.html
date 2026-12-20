@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לימוד מהזוהר</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:Ashurit; src:url(fonts/4xp-ashurit-mark2-special-hey-malchut.ttf); }
+  :root { --bg:#0b0b0d; --card:#151518; --ink:#f4f1ea; --muted:#8e8a82; --gold:#c9a24a; --line:#2a2a2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:Heebo, Arial, sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:420px; min-height:100vh; padding:22px 18px 30px; display:flex; flex-direction:column; gap:16px; }
+  /* the phone turned sideways: a wider column, so the long lessons read in longer lines */
+  @media (orientation: landscape) and (min-width: 560px) { .phone { max-width:760px; padding-left:28px; padding-right:28px; } }
+  header { display:flex; align-items:center; gap:12px; }
+  .back { color:var(--gold); text-decoration:none; font-size:26px; }
+  h1 { margin:0; font-size:21px; font-weight:800; flex:1; }
+  .face { width:60px; height:60px; border-radius:50%; border:2px solid var(--gold); background-color:#222; flex:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:22px 20px; box-shadow:0 10px 40px rgba(0,0,0,.5); display:flex; flex-direction:column; gap:14px; }
+  .num { color:var(--gold); font-size:14px; font-weight:600; }
+  .text { font-family:Ashurit, 'Frank Ruhl Libre', serif; font-size:17px; line-height:1.9; color:#fff; white-space:pre-line; }
+  .search { position:relative; }
+  .search input { width:100%; font-family:inherit; font-size:16px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 44px 13px 40px; outline:none; }
+  .search input:focus { border-color:var(--gold); }
+  .search input::-webkit-search-cancel-button { display:none; }
+  .search .icon { position:absolute; right:15px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+  .search .clear { position:absolute; left:8px; top:50%; transform:translateY(-50%); width:auto; padding:6px 10px; background:none; color:var(--muted); font-size:18px; }
+  .results { display:flex; flex-direction:column; gap:10px; }
+  .count { color:var(--muted); font-size:13px; }
+  .hit { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; cursor:pointer; }
+  .hit b { color:var(--gold); font-size:13px; display:block; margin-bottom:4px; }
+  .hit span { font-size:15px; line-height:1.6; color:#ddd; }
+  mark { background:rgba(201,162,74,.35); color:#fff; border-radius:3px; padding:0 1px; }
+  .backlink { width:auto; align-self:flex-start; background:none; color:var(--gold); padding:4px 0; font-size:14px; }
+  .total { color:#5f5b54; font-size:12px; text-align:center; margin-top:4px; }
+  .hidden { display:none !important; }
+  button { font-family:inherit; border:0; border-radius:14px; padding:15px 18px; font-size:17px; font-weight:600; cursor:pointer; width:100%; background:var(--gold); color:#0b0b0d; }
+  .nav { display:flex; gap:10px; }
+  .nav button { flex:2; }
+  .nav .prev { flex:1; background:none; border:1px solid #3a3226; color:var(--ink); }
+  .nav .prev:disabled { opacity:.35; cursor:default; }
+  .madeby { margin-top:auto; padding-top:22px; font-family:Heebo, Arial, sans-serif; font-size:11px; color:#5f5b54; text-align:center; letter-spacing:.3px; }
+  .madeby a { color:var(--gold); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <a href="index.html" class="back">›</a>
+    <h1>לימוד מהזוהר</h1>
+    <div class="face" data-face="rashbi"></div>
+  </header>
+
+  <div class="search">
+    <span class="icon">⌕</span>
+    <input id="q" type="search" placeholder="חיפוש בזוהר, למשל: ויחי" autocomplete="off">
+    <button class="clear hidden" id="clear" onclick="clearSearch()">✕</button>
+  </div>
+  <div class="results hidden" id="results"></div>
+
+  <div id="lesson" style="display:flex;flex-direction:column;gap:16px">
+  <button class="backlink hidden" id="backToResults" onclick="backToResults()">› חזרה לתוצאות החיפוש</button>
+  <div class="card">
+    <div class="num" id="num"></div>
+    <div class="text" id="text"></div>
+  </div>
+
+  <div class="nav"><button class="prev" id="prevBtn" onclick="prev()">‹ הקודם</button><button onclick="next()">הקטע הבא</button></div>
+  </div>
+  <div class="total" id="total"></div>
+  <div class="madeby" dir="ltr">Created by Avraham Fadida · <a href="https://unleash72.com" target="_blank" rel="noopener">UNLEASH72</a></div>
+</div>
+
+<script src="faces.js"></script>
+<script>
+// Random order with no repeats: a shuffled list of every lesson, walked through and reshuffled when it runs out.
+// The lesson on screen stays until "next" is tapped, also after closing the app.
+// "previous" walks back through the lessons already seen (st.back); "next" after it returns along the same way (st.fwd) before drawing a new one.
+const KEY = 'zohar';
+let LESSONS = [], st = JSON.parse(localStorage.getItem(KEY) || '{"bag":[],"cur":null,"seen":0}');
+st.back ??= []; st.fwd ??= [];
+const $ = id => document.getElementById(id);
+
+function shuffled(nums) {
+  const a = nums.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function show(n = st.cur) {
+  const l = LESSONS.find(x => x.n === n);
+  $('num').textContent = `קטע ${l.n}`;
+  $('text').textContent = l.text;
+  $('prevBtn').disabled = !st.back.length;
+}
+function next() {
+  if ($('q').value) { $('q').value = ''; $('clear').classList.add('hidden'); $('backToResults').classList.add('hidden'); }
+  const all = LESSONS.map(l => l.n), has = n => all.includes(n);   // lessons removed from the sheet drop out
+  if (st.cur != null) st.back = st.back.filter(has).concat(st.cur).slice(-100);
+  st.fwd = st.fwd.filter(has);
+  if (st.fwd.length) st.cur = st.fwd.pop();
+  else {
+    st.bag = st.bag.filter(has);
+    if (!st.bag.length) { st.bag = shuffled(all.filter(n => n !== st.cur)); st.seen = 0; }
+    st.cur = st.bag.pop(); st.seen++;
+  }
+  save();
+}
+function prev() {
+  const all = LESSONS.map(l => l.n);
+  st.back = st.back.filter(n => all.includes(n));
+  if (!st.back.length) return;
+  if ($('q').value) { $('q').value = ''; $('clear').classList.add('hidden'); $('backToResults').classList.add('hidden'); }
+  st.fwd.push(st.cur); st.cur = st.back.pop();
+  save();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(st)); show(); window.scrollTo(0, 0); }
+
+// Search: every word typed must appear in the lesson (nikud, quotes and dashes ignored).
+const plain = s => s.replace(/[֑-ׇ]/g, '').replace(/["'״׳`.,:;()\-–]/g, ' ').replace(/\s+/g, ' ').trim();
+const esc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
+function snippet(text, words) {
+  const p = plain(text), i = Math.max(0, p.indexOf(words[0]) - 50);
+  let s = esc((i ? '…' : '') + p.slice(i, i + 170) + (p.length > i + 170 ? '…' : ''));
+  for (const w of words) s = s.split(esc(w)).join('<mark>' + esc(w) + '</mark>');
+  return s;
+}
+function search() {
+  const q = plain($('q').value);
+  $('clear').classList.toggle('hidden', !q);
+  if (!q) { $('results').classList.add('hidden'); $('lesson').classList.remove('hidden'); $('backToResults').classList.add('hidden'); show(); return; }
+  const words = q.split(' ');
+  const hits = LESSONS.filter(l => { const p = plain(l.text) + ' ' + l.n; return words.every(w => p.includes(w)); });
+  $('results').innerHTML = `<div class="count">${hits.length ? hits.length + ' קטעים נמצאו' : 'לא נמצא קטע'}</div>` +
+    hits.slice(0, 100).map(l => `<div class="hit" onclick="openHit(${l.n})"><b>קטע ${l.n}</b><span>${snippet(l.text, words)}</span></div>`).join('');
+  $('results').classList.remove('hidden'); $('lesson').classList.add('hidden');
+}
+function openHit(n) { show(n); $('results').classList.add('hidden'); $('lesson').classList.remove('hidden'); $('backToResults').classList.remove('hidden'); window.scrollTo(0, 0); }
+function backToResults() { $('results').classList.remove('hidden'); $('lesson').classList.add('hidden'); }
+function clearSearch() { $('q').value = ''; search(); }
+$('q').addEventListener('input', search);
+
+drawAllFaces();
+fetch('data/zohar.json').then(r => r.json()).then(data => {
+  LESSONS = data;
+  $('total').textContent = `${LESSONS.length} קטעים במאגר`;
+  if (st.cur && LESSONS.some(l => l.n === st.cur)) show(); else next();
+});
+</script>
+</body>
+</html>

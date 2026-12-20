@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "daily-button-web-preview", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--port", "5182", "--strictPort"], "port": 5182 }
+  ]
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדיטציה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:Ashurit; src:url(fonts/4xp-ashurit-mark2-special-hey-malchut.ttf); }
+  :root { --bg:#0b0b0d; --card:#151518; --ink:#f4f1ea; --muted:#8e8a82; --gold:#c9a24a; --line:#2a2a2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:Heebo, Arial, sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:420px; min-height:100vh; padding:22px 18px 16px; display:flex; flex-direction:column; gap:10px; }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .back { color:var(--gold); text-decoration:none; font-size:26px; }
+  h1 { margin:0; font-size:21px; font-weight:800; flex:1; }
+  .face { width:48px; height:48px; border-radius:50%; border:2px solid var(--gold); background:#1f1e1c; flex:none;
+          display:flex; align-items:center; justify-content:center; font-family:Ashurit, serif; font-size:17px; color:#fff; }
+  .item { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 14px; cursor:pointer; }
+  .item .text { flex:1; min-width:0; }
+  .item b { display:block; font-size:16px; font-weight:700; color:#fff; }
+  .item b.shem { font-family:Ashurit, serif; font-size:28px; font-weight:400; line-height:1.2; }
+  .item span { font-size:12px; color:var(--muted); }
+  .thumb { width:44px; height:44px; border-radius:10px; flex:none; background:#1f1e1c center/cover no-repeat; border:1px solid #3a3226;
+           display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:11px; font-weight:700; }
+  .chev { color:var(--gold); font-size:22px; }
+  .empty { color:var(--muted); font-size:12px; text-align:center; line-height:1.6; padding:6px; }
+  .madeby { margin-top:auto; padding-top:10px; font-size:11px; color:#5f5b54; text-align:center; letter-spacing:.3px; }
+  .madeby a { color:var(--gold); text-decoration:none; font-weight:600; }
+  /* the meditation itself: on a completely black screen */
+  .med { position:fixed; inset:0; background:#000; display:none; z-index:10; }
+  .med.on { display:block; animation:fade 1s ease; }
+  .med .shem { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; cursor:pointer;
+               font-family:Ashurit, serif; color:#fff; font-size:min(28vw, 150px); line-height:1; }
+  /* the file: centered, with soft margins from the screen's edges; pinch (or double tap) zooms, a finger moves around */
+  .med .scroll { position:absolute; inset:0; overflow:auto; display:flex; padding:52px 16px 24px; touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch; }
+  @media (orientation: landscape) { .med .scroll { padding:16px 60px; } }
+  .med .content { margin:auto; flex:none; display:flex; flex-direction:column; gap:10px; }
+  .med .content img, .med .content canvas, .med .content video { width:100%; height:auto; display:block; background:#000; border-radius:6px; }
+  .med .content audio { width:100%; }
+  .med .close { position:fixed; top:10px; left:10px; z-index:11; width:34px; height:34px; border-radius:50%; border:1px solid #333;
+                background:rgba(0,0,0,.6); color:#bbb; font-size:16px; cursor:pointer; }
+  .med .note { color:#777; font-size:13px; text-align:center; padding:40px 0; }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <a href="index.html" class="back">›</a>
+    <h1>מדיטציה</h1>
+    <div class="face">יהוה</div>
+  </header>
+
+  <div class="item" onclick="openShem()">
+    <div class="text"><b class="shem">יהוה</b><span>י׳ · ה׳ · ו׳ · ה׳</span></div>
+    <div class="chev">‹</div>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty"></div>
+
+  <div class="madeby" dir="ltr">Created by Avraham Fadida · <a href="https://unleash72.com" target="_blank" rel="noopener">UNLEASH72</a></div>
+</div>
+
+<div class="med" id="med">
+  <div class="shem" id="shem" onclick="closeMed()">יהוה</div>
+  <div class="scroll" id="scroll" dir="ltr"></div>
+  <button class="close" id="close" onclick="closeMed()">✕</button>
+</div>
+
+<script>
+// The built-in יהוה, then the meditations from the Drive folder (pictures, PDFs, videos, audio), brought by the content refresh
+// (src/content.ts in the app) into the app's content folder: data/meditations.json lists them, med/<id>.<ext> are the files.
+const $ = id => document.getElementById(id);
+const fileUrl = f => (window.contentUrl ? window.contentUrl(f) : f);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+let MEDS = [];
+
+fetch('data/meditations.json').then(r => r.json()).then(list => {
+  MEDS = list || [];
+  $('list').innerHTML = MEDS.map((m, i) => `<div class="item" onclick="openMed(${i})" style="margin-top:10px">
+      <div class="thumb" ${m.kind === 'image' ? `style="background-image:url('${esc(fileUrl(m.file))}')"` : ''}>${{ pdf: 'PDF', video: '▶', audio: '♪' }[m.kind] || ''}</div>
+      <div class="text"><b>${esc(m.name)}</b></div><div class="chev">‹</div></div>`).join('');
+  $('empty').textContent = MEDS.length ? '' : 'מדיטציות מהתיקייה בדרייב יופיעו כאן אחרי רענון (⟳ בעמוד הראשי)';
+}).catch(() => {});
+
+function show(mode) {
+  $('shem').style.display = mode === 'shem' ? 'flex' : 'none';
+  $('scroll').style.display = mode === 'shem' ? 'none' : 'flex';
+  $('close').style.display = mode === 'shem' ? 'none' : 'block';
+  $('med').classList.add('on');
+}
+function openShem() { show('shem'); }
+function closeMed() {
+  $('scroll').querySelectorAll('video, audio').forEach(el => { el.pause(); el.removeAttribute('src'); el.load(); });
+  $('med').classList.remove('on'); $('scroll').innerHTML = ''; renderToken++; cur = null;
+}
+
+let renderToken = 0;
+// The file sits in .content inside the .scroll stage. Its width at zoom 1 (base) fits the stage: a picture or video whole
+// on the screen, PDF pages the stage's width. Zoom makes .content wider, and the stage's own scrolling moves around it.
+let base = 0, zoom = 1, aspect = 0, cur = null;   // aspect: width / height of a picture or video, 0 for a PDF
+const MAXZOOM = 5;
+function stageSize() {
+  const st = $('scroll'), cs = getComputedStyle(st);
+  return { w: st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+           h: st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
+}
+function fitBase() {
+  const { w, h } = stageSize();
+  base = aspect ? Math.min(w, h * aspect) : Math.min(w, 900);
+  setZoom(zoom);
+}
+// zoom around a point of the screen (x, y), which stays under the fingers
+function setZoom(z, x, y) {
+  const st = $('scroll'), c = st.querySelector('.content');
+  if (!c) return;
+  z = Math.min(MAXZOOM, Math.max(1, z));
+  const r = st.getBoundingClientRect();
+  if (x == null) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  const px = st.scrollLeft + x - r.left - c.offsetLeft, py = st.scrollTop + y - r.top - c.offsetTop, k = z / zoom;
+  zoom = z;
+  c.style.width = base * zoom + 'px';
+  st.scrollLeft = px * k + c.offsetLeft - (x - r.left);
+  st.scrollTop = py * k + c.offsetTop - (y - r.top);
+}
+(() => {
+  const st = $('scroll');
+  let pinch = null, lastTap = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+  st.addEventListener('touchstart', e => {
+    if (e.touches.length === 2 && aspect >= 0) { pinch = { d: dist(e.touches), z: zoom }; e.preventDefault(); }
+  }, { passive: false });
+  st.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [x, y] = mid(e.touches);
+    setZoom(pinch.z * dist(e.touches) / pinch.d, x, y);
+  }, { passive: false });
+  st.addEventListener('touchend', e => {
+    if (pinch) { if (e.touches.length < 2) pinch = null; lastTap = 0; return; }
+    if (e.changedTouches.length !== 1 || !cur || cur.kind === 'video' || cur.kind === 'audio') return;
+    const now = Date.now(), t = e.changedTouches[0];
+    if (now - lastTap < 300) { e.preventDefault(); setZoom(zoom > 1.05 ? 1 : 2.5, t.clientX, t.clientY); lastTap = 0; }
+    else lastTap = now;
+  });
+  // on the computer: ctrl + mouse wheel zooms, double click toggles
+  st.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); } }, { passive: false });
+  st.addEventListener('dblclick', e => { if (cur && cur.kind !== 'video' && cur.kind !== 'audio') setZoom(zoom > 1.05 ? 1 : 2.5, e.clientX, e.clientY); });
+  // the phone turned: fit again, keeping the zoom
+  window.addEventListener('resize', () => { if ($('med').classList.contains('on') && cur) fitBase(); });
+})();
+
+async function openMed(i) {
+  const m = cur = MEDS[i];
+  zoom = 1; aspect = 0;
+  $('scroll').innerHTML = '<div class="content"></div>';
+  const c = $('scroll').querySelector('.content');
+  show('file');
+  $('scroll').scrollTop = 0;
+  if (m.kind === 'video' || m.kind === 'audio') {
+    const el = document.createElement(m.kind);
+    el.src = fileUrl(m.file);
+    el.controls = true;
+    el.autoplay = true;
+    el.setAttribute('playsinline', '');
+    c.appendChild(el);
+    if (m.kind === 'video') { aspect = 16 / 9; el.addEventListener('loadedmetadata', () => { if (el.videoWidth) { aspect = el.videoWidth / el.videoHeight; fitBase(); } }); }
+    else aspect = 0;
+    fitBase();
+    return;
+  }
+  if (m.kind === 'image') {
+    const img = new Image();
+    img.alt = m.name;
+    img.onload = () => { aspect = img.naturalWidth / img.naturalHeight || 1; fitBase(); };
+    img.src = fileUrl(m.file);
+    aspect = 1; fitBase();
+    c.appendChild(img);
+    return;
+  }
+  // a PDF: each page drawn as a picture, one under the other, sharp enough to zoom into
+  const token = ++renderToken;
+  c.innerHTML = '<div class="note">טוען…</div>';
+  fitBase();
+  try {
+    await loadPdfJs();
+    const bytes = await readBytes(fileUrl(m.file));
+    const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+    if (token !== renderToken) return;
+    c.innerHTML = '';
+    const width = Math.min(1800, Math.max(screen.width, screen.height) * Math.min(window.devicePixelRatio || 1, 2));
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      if (token !== renderToken) return;
+      const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width; canvas.height = vp.height;
+      c.appendChild(canvas);
+      // a one-page PDF fits whole on the screen, like a picture
+      if (p === 1 && pdf.numPages === 1) { aspect = vp.width / vp.height; fitBase(); }
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (e) {
+    if (token === renderToken) c.innerHTML = '<div class="note">לא הצלחתי לפתוח את הקובץ</div>';
+  }
+}
+
+// pdf.js (vendor/, version 3), with its worker loaded as a plain script so it runs without a separate worker
+// (a worker from the app's own files is the fragile part on the phone)
+let pdfReady = null;
+function loadScript(src) { return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+function loadPdfJs() { return pdfReady || (pdfReady = loadScript('vendor/pdf.worker.min.js').then(() => loadScript('vendor/pdf.min.js'))); }
+function readBytes(url) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open('GET', url); x.responseType = 'arraybuffer';
+    x.onload = () => (x.status === 200 || x.status === 0) && x.response ? ok(new Uint8Array(x.response)) : fail(new Error('read ' + x.status));
+    x.onerror = () => fail(new Error('read'));
+    x.send();
+  });
+}
+</script>
+</body>
+</html>
