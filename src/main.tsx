@@ -22,6 +22,22 @@ registerSW({
   onRegisterError: (e) => console.error("service worker:", e),
 });
 
+// The meditations from the Drive folder: saved on the device in the background, one by one, so they open offline
+// (the service worker keeps each file it is asked for in the "meditations" cache).
+async function saveMeditations() {
+  if (!("serviceWorker" in navigator) || !("caches" in window)) return;
+  if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  try {
+    const list: { file: string }[] = await (await fetch("data/meditations.json")).json();
+    for (const m of list) {
+      if (!navigator.onLine) return;
+      if (await caches.match(m.file)) continue;
+      try { await fetch(m.file); } catch { /* next time */ }
+    }
+  } catch { /* offline */ }
+}
+setTimeout(saveMeditations, 4000);
+
 const fmt = (iso: string) => new Date(iso).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
 window.refreshContent = async () => {

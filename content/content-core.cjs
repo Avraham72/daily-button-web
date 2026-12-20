@@ -11,6 +11,7 @@ const SOURCES = {
     'https://docs.google.com/spreadsheets/d/1lW7AqfsUCJQsux9Wc7YqyJ6cMGDPz1VdYJdR390cy5k/export?format=csv&gid=831440684',
   ],
   verses: 'https://drive.google.com/uc?export=download&id=1F0Kc0evIbgTOty5KvS7Vxv12PZpFxyAP',
+  meditations: 'https://drive.google.com/embeddedfolderview?id=1E9_23W1mQOcl08TWvGfG_XZUX8QSARfB',
   hilulot: 'https://unleash72.com/he/hilulot/',
 };
 // confirm=t: big files (videos) download directly instead of Drive's "can't scan for viruses" page

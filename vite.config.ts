@@ -31,10 +31,18 @@ export default defineConfig({
       workbox: {
         // the pages, the lists, the Ashurit fonts, the pictures and pdf.js: all of it, for offline use
         globPatterns: ["**/*.{js,css,html,json,ttf,jpg,jpeg,png,svg}"],
+        // the meditation files (~35 MB) are not part of the install: they are saved as they are fetched
+        // (src/main.tsx fetches them all in the background after the app opens)
+        globIgnores: ["med/**"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes("/med/"),
+            handler: "CacheFirst",
+            options: { cacheName: "meditations", rangeRequests: true, cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
             handler: "StaleWhileRevalidate",

@@ -4,7 +4,7 @@
 //   service worker, the ⟳ button for the web).
 // - the other pages, faces.js, data/, fonts/, images/ and vendor/ go to public/ as they are.
 // - content/: what the daily content refresh in GitHub Actions needs (scripts/refresh.cjs).
-// The meditations folder on Drive stays out of the web version (it has private pictures): the web shows only יהוה.
+// The meditation files from the Drive folder are not kept in git: every build downloads them (refresh.cjs → public/med/).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,8 +38,6 @@ fs.writeFileSync(path.join(web, "index.html"), home);
 
 fs.mkdirSync(path.join(web, "content"), { recursive: true });
 fs.writeFileSync(path.join(web, "content", "quiz-template.html"), read("quiz-template.html"));
-// the shared refresh code, without the meditations folder's address
-const core = read("app/src/content-core.js").replace(/^\s*meditations: '[^']*',\r?\n/m, "");
-if (core.includes("embeddedfolderview?id=")) throw new Error("content-core.js: the meditations folder address is still there");
-fs.writeFileSync(path.join(web, "content", "content-core.cjs"), core);
+// the shared refresh code (the same as the phone app's)
+fs.writeFileSync(path.join(web, "content", "content-core.cjs"), read("app/src/content-core.js"));
 console.log("packed from", src);
